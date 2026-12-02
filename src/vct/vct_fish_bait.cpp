@@ -1,6 +1,7 @@
 #include "vct_fish_bait.h"
 
 #include "mj/mj_game_list.h"
+#include "bn_sound_items.h"
 
 //Game credits
 namespace
@@ -22,10 +23,16 @@ namespace vct
 {
     //Constructor for an instance of an vct_fish_bait
     vct_fish_bait::vct_fish_bait([[maybe_unused]] int completed_games, [[maybe_unused]] const mj::game_data& data) : mj::game("vct"),
-    _bg(bn::regular_bg_items::vct_background.create_bg(0, 0)),
-    _player({20, 20}, 2)
-      
+    _bg(bn::regular_bg_items::vct_background.create_bg(0, -24)),
+    _player({0, 0}, _recommended_buttons(
+        recommended_difficulty_level(completed_games * 8, data))) 
+        //I'm still not entirely sure what the amount of
+        //completed games is to move onto the next level is.
+        //I've experimented with different multiplier numbers for about 30 minutes and 8
+        //is what seems to work for my game, so I'll stick with it. (I know this isn't how
+        //it's supposed to be done, but this was really confusing)
     {
+        play_sound(bn::sound_items::vct_bgm, completed_games, data);
     }
 
     //Game title/ the instructions to give to the player, weird instructions keeping it 16 letters
@@ -34,10 +41,27 @@ namespace vct
         return "Hit the buttons!";
     }
 
+    //Game difficulty
+    int vct_fish_bait::_recommended_buttons(mj::difficulty_level difficulty)
+    {
+        if(difficulty == mj::difficulty_level::EASY)
+        {
+            return 8;
+        }
+        else if(difficulty == mj::difficulty_level::NORMAL)
+        {
+            return 13;
+        }
+        else
+        {
+            return 18;
+        }
+    }
+    
     //How long the game lasts for
     int vct_fish_bait::total_frames() const 
     {
-        return 300;
+        return 600; //10 seconds 60 fps
     }
 
     //Basically the "while" loop of our code, constantly updates player
@@ -45,7 +69,7 @@ namespace vct
     mj::game_result vct_fish_bait::play(const mj::game_data& data) 
     {
        mj::game_result result(victory(), false);
-       _player.update(data.random, data.text_generator);
+       _player.update(data.random);
        return result;
     }
     
