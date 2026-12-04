@@ -5,6 +5,8 @@
 
 #include "bn_sprite_items_dna_player.h"
 
+#include "bn_sound_items.h"
+
 namespace dna {
     static constexpr int PLAYER_BORDER = 4; 
 
@@ -12,13 +14,15 @@ namespace dna {
     _sprite(bn::sprite_items::dna_player.create_sprite(starting_pos)),
     _speed(speed),
     _size(size), 
-    _hitbox(create_hitbox(_sprite, size)) {}
+    _hitbox(create_hitbox(_sprite, size)),
+    _cooldown(0) {}
     
     void Player::update() {
-        _update_position(); 
+        _updatePosition(); 
+        _updateHarpoon(); 
     }
 
-    void Player::_update_position() {
+    void Player::_updatePosition() {
         // Player Movement
         if (bn::keypad::left_held()) {
             _sprite.set_x(_sprite.x() - _speed);
@@ -50,7 +54,29 @@ namespace dna {
         _hitbox = create_hitbox(_sprite, _size);
     }
 
-    bn::rect Player::get_hitbox() {
+    void Player::_updateHarpoon() {
+        _cooldown--; 
+
+        if (bn::keypad::a_pressed() && !_harpoon && _cooldown <= 0) {
+            bn::sound_items::dna_whoosh.play();
+            _harpoon.emplace(_sprite.position(), HARPOON_SPEED, HARPOON_SIZE);
+        }
+
+        if (_harpoon) {
+            _harpoon->update();
+            
+            if (_harpoon->is_offscreen()) {
+                _harpoon.reset();
+                _cooldown = 60; 
+            }
+        }
+    }
+
+    bn::rect Player::getHitbox() const {
         return _hitbox;
+    }
+
+    const bn::optional<Harpoon>& Player::getHarpoon() const {
+        return _harpoon; 
     }
 }
